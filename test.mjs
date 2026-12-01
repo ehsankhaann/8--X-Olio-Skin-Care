@@ -1,0 +1,88 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+page.on('console', m => { if (m.type() === 'error') errors.push('CONSOLE ' + m.text()); });
+const base = 'http://localhost:4173/';
+
+await page.goto(base + '#/shop', { waitUntil: 'networkidle' });
+await page.waitForTimeout(500);
+await page.getByRole('button', { name: /^add to bag/i }).first().click();
+await page.waitForTimeout(500);
+console.log('toast visible:', await page.getByText(/added to your bag/i).isVisible());
+await page.getByRole('button', { name: /view bag/i }).click();
+await page.waitForTimeout(800);
+await page.screenshot({ path: '.shots/cart-open.jpg', type: 'jpeg', quality: 72 });
+console.log('drawer aria-hidden:', await page.locator('aside').evaluate(el => el.parentElement.getAttribute('aria-hidden')));
+await page.getByRole('button', { name: /increase quantity/i }).click();
+await page.waitForTimeout(400);
+console.log('drawer text:', (await page.locator('aside').innerText()).replace(/\n+/g,' | ').slice(0, 260));
+await page.getByRole('button', { name: 'Close bag' }).last().click();
+await page.waitForTimeout(600);
+
+await page.getByRole('button', { name: 'Eyes', exact: true }).click();
+await page.waitForTimeout(400);
+console.log('one product count badge:', await page.getByText('1 product', { exact: true }).count());
+await page.selectOption('#concern', 'Hydration');
+await page.waitForTimeout(400);
+console.log('empty state visible:', await page.getByText('Nothing here just yet.').isVisible());
+await page.getByRole('button', { name: /view everything/i }).click();
+await page.waitForTimeout(400);
+await page.getByRole('button', { name: 'Sets', exact: true }).click();
+await page.waitForTimeout(400);
+console.log('sets count:', await page.getByRole('heading', { name: 'The Discovery Ritual' }).count());
+
+await page.goto(base + '#/shop', { waitUntil: 'networkidle' });
+await page.waitForTimeout(400);
+await page.getByRole('link', { name: 'The Radiance Elixir' }).first().click();
+await page.waitForTimeout(700);
+console.log('url:', page.url());
+await page.getByRole('button', { name: /increase quantity/i }).click();
+await page.getByRole('button', { name: /Key ingredients/i }).click();
+await page.waitForTimeout(500);
+await page.screenshot({ path: '.shots/product-accordion.jpg', type: 'jpeg', quality: 72 });
+await page.getByRole('button', { name: 'Add to Bag', exact: true }).click();
+await page.waitForTimeout(500);
+console.log('product toast:', await page.getByText(/added to your bag/i).isVisible());
+await page.locator('a[href="#/"]').first().click();
+await page.waitForTimeout(600);
+console.log('home h1:', (await page.locator('h1').first().innerText()).replace(/\n/g,' '));
+
+await page.goto(base + '#/contact', { waitUntil: 'networkidle' });
+await page.waitForTimeout(400);
+await page.fill('#name', 'Giulia Bianchi');
+await page.fill('#email', 'giulia@example.com');
+await page.fill('#message', 'Which formula would you suggest for winter in Chicago?');
+await page.getByRole('button', { name: /send message/i }).click();
+await page.waitForTimeout(500);
+console.log('form success:', await page.getByText(/Thank you, Giulia/).isVisible());
+await page.screenshot({ path: '.shots/contact-success.jpg', type: 'jpeg', quality: 72 });
+
+await page.goto(base + '#/journal/notes-from-liguria-the-harvest', { waitUntil: 'networkidle' });
+await page.waitForTimeout(500);
+console.log('article title:', await page.locator('h1').innerText());
+await page.screenshot({ path: '.shots/article.jpg', type: 'jpeg', quality: 72 });
+
+await page.goto(base + '#/journal/does-not-exist', { waitUntil: 'networkidle' });
+await page.waitForTimeout(400);
+console.log('404:', await page.getByText(/gone quiet/i).isVisible());
+
+const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+await m.goto(base, { waitUntil: 'networkidle' });
+await m.getByRole('button', { name: 'Open menu' }).click();
+await m.waitForTimeout(600);
+await m.screenshot({ path: '.shots/m-menu.jpg', type: 'jpeg', quality: 72 });
+await m.getByRole('link', { name: /Our Story/ }).first().click();
+await m.waitForTimeout(700);
+console.log('mobile story:', (await m.locator('h1').innerText()).replace(/\n/g,' '));
+await m.goto(base + '#/shop', { waitUntil: 'networkidle' });
+await m.waitForTimeout(500);
+await m.screenshot({ path: '.shots/m-shop-2.jpg', type: 'jpeg', quality: 72 });
+await m.getByRole('button', { name: /^add to bag/i }).first().click();
+await m.waitForTimeout(500);
+await m.getByRole('button', { name: /view bag/i }).click();
+await m.waitForTimeout(800);
+await m.screenshot({ path: '.shots/m-cart.jpg', type: 'jpeg', quality: 72 });
+console.log('errors:', JSON.stringify(errors));
+await browser.close();

@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto('http://localhost:4173/#/shop', { waitUntil: 'networkidle' });
+await page.waitForTimeout(600);
+await page.getByRole('button', { name: /^add to bag/i }).first().click();
+await page.waitForTimeout(900);
+console.log('aside html snippet:', (await page.locator('aside').innerText()).slice(0, 500));
+console.log('aria labels:', await page.locator('aside button').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label') + ' | ' + b.textContent.trim().slice(0,20))));
+await browser.close();

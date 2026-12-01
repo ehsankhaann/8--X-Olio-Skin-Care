@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto('http://localhost:4173/#/shop', { waitUntil: 'networkidle' });
+await page.waitForTimeout(600);
+await page.getByRole('button', { name: /^add to bag/i }).first().click();
+await page.waitForTimeout(900);
+const inc = page.getByRole('button', { name: /increase/i });
+console.log('count', await inc.count(), 'visible', await inc.first().isVisible(), 'enabled', await inc.first().isEnabled());
+const box = await inc.first().boundingBox();
+console.log('box', box);
+await inc.first().click({ timeout: 5000 }).then(() => console.log('clicked')).catch(e => console.log('click err', e.message.split('\n')[0]));
+await page.waitForTimeout(500);
+console.log('aside after:', (await page.locator('aside').innerText()).slice(0,200));
+await browser.close();
